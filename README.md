@@ -48,6 +48,8 @@ cp -n skills/english-coach/config.json ~/english-coach/config.json
 | `tools/statusline/claude.py` | `~/.claude/statusline.sh` | Claude Code 状态栏提供程序 |
 | `tools/statusline/codex.py` | `~/.codex/felix-footer.py` | Codex TUI 状态栏提供程序 |
 
+[Claude Code 安装](tools/statusline/README.md#claude-code) · [Codex 安装](tools/statusline/README.md#codex) · [可选英语教练配置](tools/statusline/README.md#optional-english-coach)
+
 ---
 
 ## 项目结构

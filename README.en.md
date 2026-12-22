@@ -48,6 +48,8 @@ cp -n skills/english-coach/config.json ~/english-coach/config.json
 | `tools/statusline/claude.py` | `~/.claude/statusline.sh` | Claude Code statusline provider |
 | `tools/statusline/codex.py` | `~/.codex/felix-footer.py` | Codex TUI statusline provider |
 
+[Claude Code setup](tools/statusline/README.md#claude-code) · [Codex setup](tools/statusline/README.md#codex) · [Optional English Coach](tools/statusline/README.md#optional-english-coach)
+
 ---
 
 ## Project Structure
