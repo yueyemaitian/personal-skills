@@ -79,8 +79,8 @@ alone does not register this provider.
 
 ```sh
 mkdir -p ~/.codex
-ln -s "$PWD/tools/statusline/codex.py" ~/.codex/felix-footer.py
-echo "$HOME/.codex/felix-footer.py"
+ln -s "$PWD/tools/statusline/codex.py" ~/.codex/statusline-codex.py
+echo "$HOME/.codex/statusline-codex.py"
 ```
 
 2. In `~/.codex/config.toml` (create it if needed), replace the example path with the absolute path
@@ -93,13 +93,13 @@ status_line_provider = { server = "statusline-codex", tool = "statusline" }
 
 [mcp_servers.statusline-codex]
 command = "python3"
-args = ["-u", "/absolute/path/to/.codex/felix-footer.py"]
+args = ["-u", "/absolute/path/to/.codex/statusline-codex.py"]
 ```
 
 3. Test the script directly. The response should contain `"result": {}`.
 
 ```sh
-printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"ping"}' | python3 ~/.codex/felix-footer.py
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"ping"}' | python3 ~/.codex/statusline-codex.py
 ```
 
 4. Restart Codex, send a message and check the footer for your model and
@@ -174,7 +174,7 @@ hidden when no words are left or the vocabulary cannot be read. See the
    property or remove it. For Codex, restore or remove only the
    `status_line_provider` key and `[mcp_servers.statusline-codex]` table added here.
 2. Inspect the links with `ls -l`. Remove only links created by this guide
-   using `unlink ~/.claude/statusline.sh` or `unlink ~/.codex/felix-footer.py`.
+   using `unlink ~/.claude/statusline.sh` or `unlink ~/.codex/statusline-codex.py`.
 3. If also removing coaching, remove its skill link, coaching instructions
    and writable directory entry only if you added them. Keep
    `~/english-coach` to preserve your vocabulary and personal settings.
