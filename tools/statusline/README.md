@@ -84,7 +84,7 @@ echo "$HOME/.codex/statusline-codex.py"
 ```
 
 2. In `~/.codex/config.toml` (create it if needed), replace the example path with the absolute path
-printed above. If either table already exists, update its keys in place.
+printed above. If any of these tables already exists, update its keys in place.
 Do not repeat a table header. Keep any other MCP servers intact.
 
 ```toml
@@ -94,7 +94,16 @@ status_line_provider = { server = "statusline-codex", tool = "statusline" }
 [mcp_servers.statusline-codex]
 command = "python3"
 args = ["-u", "/absolute/path/to/.codex/statusline-codex.py"]
+
+[mcp_servers.statusline-codex.tools.statusline]
+approval_mode = "approve"
 ```
+
+The last table lets Codex call the `statusline` tool without asking for
+approval. Its server name must match `[mcp_servers.statusline-codex]`. If you
+rename the server, rename this table and the `server` value in
+`status_line_provider` too. A leftover table with the old name stops Codex
+from starting with an `invalid transport` configuration error.
 
 3. Test the script directly. The response should contain `"result": {}`.
 
@@ -172,7 +181,8 @@ hidden when no words are left or the vocabulary cannot be read. See the
 
 1. Close the affected client. Restore the previous Claude Code `statusLine`
    property or remove it. For Codex, restore or remove only the
-   `status_line_provider` key and `[mcp_servers.statusline-codex]` table added here.
+   `status_line_provider` key and the `[mcp_servers.statusline-codex]` and
+   `[mcp_servers.statusline-codex.tools.statusline]` tables added here.
 2. Inspect the links with `ls -l`. Remove only links created by this guide
    using `unlink ~/.claude/statusline.sh` or `unlink ~/.codex/statusline-codex.py`.
 3. If also removing coaching, remove its skill link, coaching instructions
