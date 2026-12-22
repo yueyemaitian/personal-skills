@@ -6,7 +6,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-COACH = Path(__file__).resolve().parents[2] / "skills" / "english-coach"
+COACH_SCRIPTS = Path(__file__).resolve().parents[2] / "skills" / "english-coach" / "scripts"
 
 
 def mapping(value):
@@ -36,8 +36,8 @@ def percentage(used, size):
 def vocabulary():
     """Return the current word and its example. A vocabulary problem must not hide other fields."""
     try:
-        if str(COACH) not in sys.path:
-            sys.path.append(str(COACH))
+        if str(COACH_SCRIPTS) not in sys.path:
+            sys.path.append(str(COACH_SCRIPTS))
         import vocab
         entry = vocab.current()
         return (vocab.label(entry), vocab.example(entry)) if entry else ("", "")

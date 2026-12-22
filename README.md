@@ -59,8 +59,9 @@ personal-skills/
 ├── skills/
 │   └── english-coach/
 │       ├── SKILL.md       # Skill 提示词与执行逻辑
-│       ├── vocab.py       # 生词本与轮播管理
-│       └── config.json    # 默认配置及模板
+│       ├── config.json    # 默认配置及模板
+│       └── scripts/
+│           └── vocab.py   # 生词本与轮播管理
 └── tools/
     └── statusline/
         ├── common.py
@@ -87,10 +88,10 @@ ln -s "$PWD/skills/english-coach" ~/.codex/skills/english-coach
 
 | 命令 | 作用 |
 |---|---|
-| `python3 skills/english-coach/vocab.py known [词]` | 标为已记住，默认标当前词 |
-| `python3 skills/english-coach/vocab.py unknown <词>` | 撤销标记 |
-| `python3 skills/english-coach/vocab.py next` / `prev` | 手动切换 |
-| `python3 skills/english-coach/vocab.py migrate [文件]` | 导入旧的 Markdown 生词表，原文件保留 |
+| `python3 skills/english-coach/scripts/vocab.py known [词]` | 标为已记住，默认标当前词 |
+| `python3 skills/english-coach/scripts/vocab.py unknown <词>` | 撤销标记 |
+| `python3 skills/english-coach/scripts/vocab.py next` / `prev` | 手动切换 |
+| `python3 skills/english-coach/scripts/vocab.py migrate [文件]` | 导入旧的 Markdown 生词表，原文件保留 |
 
 `migrate` 默认读取生词本同目录下的 `english-vocabulary.md`。
 

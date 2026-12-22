@@ -13,7 +13,7 @@ description: |
 
 Handle this before coaching. If the entire trimmed message is `statusline --known`
 or the user asks to mark the displayed vocabulary word as learned, run
-`python3 "<skill-dir>/vocab.py" known` once, replacing `<skill-dir>` with
+`python3 "<skill-dir>/scripts/vocab.py" known` once, replacing `<skill-dir>` with
 the directory containing this SKILL.md. Skip the statusline MCP tool.
 Report the word returned by the script or its error, then stop. Never retry
 automatically because success advances the displayed word. A question about
@@ -77,7 +77,7 @@ Pick 3–6 words or phrases. Those you corrected in Step 1 matter most, because 
 
 ## Step 4 — Save the Vocabulary
 
-Pass the Step 3 words to `vocab.py`, one JSON object per line. Replace `<skill-dir>` with the actual directory of this SKILL.md. Add `"corrected":true` to words that come from the Step 1 corrections, and only to those, so the status line shows them more often.
+Pass the Step 3 words to `scripts/vocab.py`, one JSON object per line. Replace `<skill-dir>` with the actual directory of this SKILL.md. Add `"corrected":true` to words that come from the Step 1 corrections, and only to those, so the status line shows them more often.
 
 ```bash
 SKILL_DIR="<skill-dir>"
@@ -86,7 +86,7 @@ for c in python3 python; do
   "$c" -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1 && { PY=$c; break; }
 done
 [ -n "$PY" ] || { echo "english-coach: Python 3.9+ not found" >&2; exit 1; }
-"$PY" "$SKILL_DIR/vocab.py" add << 'VOCAB_EOF'
+"$PY" "$SKILL_DIR/scripts/vocab.py" add << 'VOCAB_EOF'
 {"word":"take priority over","ipa":"teɪk praɪˈɒrəti ˈəʊvə","zh":"优先于","example":"Security fixes take priority over new features.","corrected":true}
 {"word":"ascending","ipa":"əˈsendɪŋ","zh":"升序的","example":"Sort the results in ascending order."}
 VOCAB_EOF

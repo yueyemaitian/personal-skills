@@ -15,8 +15,9 @@ class Vocabulary(unittest.TestCase):
         home = tempfile.TemporaryDirectory()
         self.addCleanup(home.cleanup)
         self.home = Path(home.name)
-        self.script = self.home / "vocab.py"
-        shutil.copy(SKILL / "vocab.py", self.script)
+        self.script = self.home / "scripts" / "vocab.py"
+        self.script.parent.mkdir()
+        shutil.copy(SKILL / "scripts" / "vocab.py", self.script)
         self.defaults = Path(shutil.copy(SKILL / "config.json", self.home))
         self.config = self.home / "english-coach" / "config.json"
         self.words = self.home / "english-coach" / "vocabulary.jsonl"

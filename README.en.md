@@ -59,8 +59,9 @@ personal-skills/
 ├── skills/
 │   └── english-coach/
 │       ├── SKILL.md       # Skill prompt and execution logic
-│       ├── vocab.py       # Vocabulary file and rotation
-│       └── config.json    # Defaults and template
+│       ├── config.json    # Defaults and template
+│       └── scripts/
+│           └── vocab.py   # Vocabulary file and rotation
 └── tools/
     └── statusline/
         ├── common.py
@@ -87,10 +88,10 @@ Send `statusline --known` by itself in Codex or Claude Code to ask english-coach
 
 | Command | Purpose |
 |---|---|
-| `python3 skills/english-coach/vocab.py known [word]` | Mark a word, by default the current one, as learned |
-| `python3 skills/english-coach/vocab.py unknown <word>` | Undo that mark |
-| `python3 skills/english-coach/vocab.py next` / `prev` | Switch words |
-| `python3 skills/english-coach/vocab.py migrate [file]` | Import the old Markdown tables and keep the original file |
+| `python3 skills/english-coach/scripts/vocab.py known [word]` | Mark a word, by default the current one, as learned |
+| `python3 skills/english-coach/scripts/vocab.py unknown <word>` | Undo that mark |
+| `python3 skills/english-coach/scripts/vocab.py next` / `prev` | Switch words |
+| `python3 skills/english-coach/scripts/vocab.py migrate [file]` | Import the old Markdown tables and keep the original file |
 
 By default, `migrate` reads `english-vocabulary.md` beside the vocabulary file.
 

@@ -19,7 +19,7 @@ except ImportError:  # Windows
     import msvcrt
 
 CONFIG = Path.home() / "english-coach" / "config.json"
-DEFAULT_CONFIG = Path(__file__).resolve().with_name("config.json")
+DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "config.json"
 MAX_WIDTH = 40
 MAX_EXAMPLE_WIDTH = 100
 
