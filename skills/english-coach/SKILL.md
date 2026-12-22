@@ -21,7 +21,7 @@ the shortcut alone does not authorize changing the vocabulary.
 
 > ⚠️ **ALWAYS invoke this skill via the Skill tool BEFORE answering any English message — even if the message is a question *about* this skill itself. No exceptions.**
 
-Read `config.json` in the same directory as this SKILL.md for `english_level`, `target`, and `needs`. Adapt tone and vocabulary difficulty accordingly.
+Read `config.json` beside this SKILL.md for defaults. If `~/english-coach/config.json` exists, override only the fields it specifies, including individual fields within `user_background`. Tailor coaching to `english_level`, `target`, and `needs` under `user_background`. The bundled file also serves as a template. Never edit it for personal settings. When asked to customize coaching, create or update the home file, preserving unrelated settings.
 
 ---
 

@@ -17,7 +17,8 @@ class Vocabulary(unittest.TestCase):
         self.home = Path(home.name)
         self.script = self.home / "vocab.py"
         shutil.copy(SKILL / "vocab.py", self.script)
-        shutil.copy(SKILL / "config.json", self.home)
+        self.defaults = Path(shutil.copy(SKILL / "config.json", self.home))
+        self.config = self.home / "english-coach" / "config.json"
         self.words = self.home / "english-coach" / "vocabulary.jsonl"
         self.env = dict(os.environ, HOME=home.name, USERPROFILE=home.name)
         self.env.pop("VOCAB_ROTATE_SECONDS", None)
@@ -64,11 +65,35 @@ class Vocabulary(unittest.TestCase):
         self.run_vocab("add", text='{"word":"two","zh":"二"}', code=1)
         self.assertEqual(self.words.read_bytes(), before)
 
+    def test_bundled_config_without_home_copy(self):
+        self.words = self.home / "bundled.jsonl"
+        self.defaults.write_text('{"vocabulary_file":"~/bundled.jsonl"}')
+        self.add("one")
+        self.assertEqual(self.saved()[0]["word"], "one")
+        self.assertFalse(self.config.exists())
+
+    def test_home_config_controls_add_and_rotation(self):
+        self.config.parent.mkdir()
+        self.config.write_text('{"vocabulary_file":"~/custom/words.jsonl"}')
+        self.add("one")
+        self.assertTrue((self.home / "custom/words.jsonl").exists())
+        self.assertFalse(self.words.exists())
+        self.assertIn("one", self.run_vocab("current"))
+
+    def test_profile_only_uses_default_path(self):
+        self.config.parent.mkdir()
+        self.words = self.home / "fallback.jsonl"
+        self.defaults.write_text('{"vocabulary_file":"~/fallback.jsonl"}')
+        self.config.write_text('{"user_background":{"target":"work"}}')
+        self.add("one")
+        self.assertEqual(self.saved()[0]["word"], "one")
+
     def test_broken_config_is_reported(self):
-        (self.home / "config.json").write_text("{")
-        self.assertIn("config.json", self.run_vocab("add", text=self.lines("one"), code=1))
-        self.assertFalse(self.words.parent.exists())
-        self.assertFalse((self.home / "english-vocabulary.md").exists())
+        self.config.parent.mkdir()
+        for invalid in ("{", "[]"):
+            self.config.write_text(invalid)
+            self.assertIn(str(self.config), self.run_vocab("add", text=self.lines("one"), code=1))
+            self.assertFalse(self.words.exists())
 
     def test_rotation_and_marks(self):
         self.assertEqual(self.run_vocab("current"), "")

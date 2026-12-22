@@ -25,7 +25,13 @@
 3. **词汇总结** — 以表格形式整理 3–6 个关键词汇，优先收录用户消息中被纠正的词和短语，其次才是回答中的生词
 4. **保存生词** — 自动去重后存入生词本，重复出现时累加 `count`，并在状态栏轮播还没记住的词及其例句，其中被纠正过的词出现得更频繁
 
-**配置文件：** `skills/english-coach/config.json`
+**个人配置（可选）** 保存在 `~/english-coach/config.json`。仓库中的 `skills/english-coach/config.json` 提供默认值，也可作为模板。无需自定义时可直接使用，个人配置只覆盖其中指定的字段。需要自定义时，在仓库根目录运行以下命令，然后编辑个人副本。已有配置不会被覆盖。升级时，若曾修改过仓库中的模板，请先将个人设置迁移到主目录。
+
+```sh
+mkdir -p ~/english-coach
+cp -n skills/english-coach/config.json ~/english-coach/config.json
+```
+
 - `vocabulary_file` — 生词本路径，须以 `.jsonl` 结尾（默认：`~/english-coach/vocabulary.jsonl`）
 - `user_background.english_level` — 用户当前英语水平
 - `user_background.target` — 目标职场 / 使用场景
@@ -54,7 +60,7 @@ personal-skills/
 │   └── english-coach/
 │       ├── SKILL.md       # Skill 提示词与执行逻辑
 │       ├── vocab.py       # 生词本与轮播管理
-│       └── config.json    # 用户个性化配置
+│       └── config.json    # 默认配置及模板
 └── tools/
     └── statusline/
         ├── common.py

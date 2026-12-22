@@ -18,7 +18,8 @@ except ImportError:  # Windows
     fcntl = None
     import msvcrt
 
-CONFIG = Path(__file__).resolve().with_name("config.json")
+CONFIG = Path.home() / "english-coach" / "config.json"
+DEFAULT_CONFIG = Path(__file__).resolve().with_name("config.json")
 MAX_WIDTH = 40
 MAX_EXAMPLE_WIDTH = 100
 
@@ -28,11 +29,19 @@ class VocabError(Exception):
 
 
 def vocabulary_path():
-    try:
-        name = json.loads(CONFIG.read_text(encoding="utf-8"))["vocabulary_file"]
-        path = Path(name).expanduser().resolve()
-    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
-        raise VocabError(f"cannot read vocabulary_file from {CONFIG}: {error!r}")
+    for source in (CONFIG, DEFAULT_CONFIG):
+        try:
+            config = json.loads(source.read_text(encoding="utf-8"))
+            if not isinstance(config, dict):
+                raise VocabError(f"expected a JSON object in {source}")
+            if source == CONFIG and "vocabulary_file" not in config:
+                continue
+            path = Path(config["vocabulary_file"]).expanduser().resolve()
+            break
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
+            if source == CONFIG and isinstance(error, FileNotFoundError):
+                continue
+            raise VocabError(f"cannot read vocabulary_file from {source}: {error!r}")
     if path.suffix != ".jsonl":
         raise VocabError(f"vocabulary_file must end in .jsonl: {path}")
     return path
