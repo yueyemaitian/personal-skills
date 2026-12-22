@@ -99,8 +99,7 @@ def load_state(path):
         return {}
 
 
-def save_state(path, entry):
-    state = {"word": entry["word"] if entry else None, "since": int(time.time())}
+def save_state(path, state):
     replace(state_path(path), json.dumps(state, ensure_ascii=False) + "\n")
 
 
@@ -124,11 +123,16 @@ def count(entry):
     return value if isinstance(value, int) and value > 0 else 1
 
 
+def is_corrected(entry):
+    return entry.get("corrected") is True
+
+
 def merge(path, new, importing=False):
     """Save each word once and return the numbers added and already present.
 
     A repeated word increases its count. An import instead raises the count to
     the number of times the word is in the imported file, so it can be repeated.
+    A word that was ever corrected stays marked as corrected.
     """
     appearances = {}
     for entry in new:
@@ -148,6 +152,8 @@ def merge(path, new, importing=False):
                 entry["count"] = max(count(entry), len(group))
             else:
                 entry["count"] = count(entry) + len(group)
+            if any(is_corrected(e) for e in group):
+                entry["corrected"] = True
         save(path, entries)
     return added, len(new) - added
 
@@ -175,6 +181,11 @@ def parse_input(text):
                            item.get("example"), date.today().isoformat())
         if not entry["example"]:
             raise VocabError(f"input line {number} needs an example")
+        corrected = item.get("corrected", False)
+        if not isinstance(corrected, bool):
+            raise VocabError(f"input line {number}: corrected must be true or false")
+        if corrected:
+            entry["corrected"] = True
         entries.append(entry)
     if not entries:
         raise VocabError("no words on standard input")
@@ -203,17 +214,64 @@ def parse_markdown(text):
     return entries, skipped
 
 
-def step(entries, word, direction=1):
-    """Return the nearest unlearned entry before or after word, wrapping around."""
+def step(entries, word, direction, corrected):
+    """Return the nearest unlearned entry of one group before or after word, wrapping around."""
     if not entries:
         return None
     start = next((i for i, e in enumerate(entries) if word and key(e["word"]) == key(word)),
                  -1 if direction > 0 else 0)
     for offset in range(1, len(entries) + 1):
         entry = entries[(start + direction * offset) % len(entries)]
-        if not entry.get("known"):
+        if not entry.get("known") and is_corrected(entry) == corrected:
             return entry
     return None
+
+
+def advance(path, entries, direction=1):
+    """Show the next or previous word, favoring words corrected in the user's messages.
+
+    Each cycle shows some corrected words and then one other word. The number of
+    corrected words makes each of them appear at least twice as often as any
+    other word. Each group continues from its own last word.
+    """
+    state = load_state(path)
+    groups = [is_corrected(e) for e in entries if not e.get("known")]
+    if not groups:
+        save_state(path, {"word": None, "since": int(time.time())})
+        return None
+    corrected, others = groups.count(True), groups.count(False)
+    share = max(1, -(-2 * corrected // others)) if others else 1
+
+    def group(turn):
+        return (turn < share and corrected > 0) or not others
+
+    turn = state.get("turn")
+    turn = turn % (share + 1) if isinstance(turn, int) else share
+    last = state.get("last")
+    if not isinstance(last, dict):  # State saved before the words were grouped
+        last = dict.fromkeys(("corrected", "other"), state.get("word"))
+    last = {name: word for name, word in last.items() if isinstance(word, str)}
+
+    def name(is_correction):
+        return "corrected" if is_correction else "other"
+
+    def neighbor(is_correction):
+        return step(entries, last.get(name(is_correction)), direction, is_correction)
+
+    entry = None
+    if direction < 0:
+        # Undo the current turn, then return to the last word of the turn before it.
+        current_group = group(turn)
+        last[name(current_group)] = neighbor(current_group)["word"]
+        entry = find(entries, last.get(name(group((turn - 1) % (share + 1))), ""))
+    turn = (turn + direction) % (share + 1)
+    target = group(turn)
+    if not entry or entry.get("known") or is_corrected(entry) != target:
+        entry = neighbor(target)
+    last[name(target)] = entry["word"]
+    save_state(path, {"word": entry["word"], "since": int(time.time()),
+                      "turn": turn, "last": last})
+    return entry
 
 
 def interval():
@@ -247,8 +305,7 @@ def current():
         # Another window may have changed the word while this one waited.
         entry = active(path, entries)
         if not entry:
-            entry = step(entries, load_state(path).get("word"))
-            save_state(path, entry)
+            entry = advance(path, entries)
     return entry
 
 
@@ -301,16 +358,14 @@ def set_known(word, known):
         entry["known"] = known
         save(path, entries)
         if known and shown and key(shown) == key(word):
-            save_state(path, step(entries, shown))
+            advance(path, entries)
     return entry
 
 
 def move(direction):
     path = vocabulary_path()
     with locked(path):
-        entry = step(load(path), load_state(path).get("word"), direction)
-        save_state(path, entry)
-    return entry
+        return advance(path, load(path), direction)
 
 
 def run(args):

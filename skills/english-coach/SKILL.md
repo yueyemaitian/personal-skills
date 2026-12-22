@@ -57,13 +57,16 @@ Complete the task. Annotate unfamiliar words **inline** at first occurrence:
 | <word> | /<IPA>/ | <中文> | <tech/work example sentence> |
 ```
 
-Pick 3–6 words from your Step 2 response: prioritize jargon, workplace phrases, idioms. Skip basic words.
+Pick 3–6 words or phrases. Those you corrected in Step 1 matter most, because the user tried to use them and got them wrong:
+
+1. **Corrections first.** List the corrected form, never the mistake, as a reusable phrase: "take priority over", not "should take priority over the words". Include basic words if the user misused them. Skip pure typos, punctuation, and capitalization. If there are more than 6, keep the most useful.
+2. **Then your Step 2 response**, only to fill the remaining places: prioritize jargon, workplace phrases, idioms. Skip basic words.
 
 ---
 
 ## Step 4 — Save the Vocabulary
 
-Pass the Step 3 words to `vocab.py`, one JSON object per line. Replace `<skill-dir>` with the actual directory of this SKILL.md.
+Pass the Step 3 words to `vocab.py`, one JSON object per line. Replace `<skill-dir>` with the actual directory of this SKILL.md. Add `"corrected":true` to words that come from the Step 1 corrections, and only to those, so the status line shows them more often.
 
 ```bash
 SKILL_DIR="<skill-dir>"
@@ -73,6 +76,7 @@ for c in python3 python; do
 done
 [ -n "$PY" ] || { echo "english-coach: Python 3.9+ not found" >&2; exit 1; }
 "$PY" "$SKILL_DIR/vocab.py" add << 'VOCAB_EOF'
+{"word":"take priority over","ipa":"teɪk praɪˈɒrəti ˈəʊvə","zh":"优先于","example":"Security fixes take priority over new features.","corrected":true}
 {"word":"ascending","ipa":"əˈsendɪŋ","zh":"升序的","example":"Sort the results in ascending order."}
 VOCAB_EOF
 ```

@@ -87,6 +87,47 @@ class Vocabulary(unittest.TestCase):
         self.run_vocab("unknown", "one")
         self.assertEqual(self.run_vocab("current"), "one /x/ 词\nUse one.")
 
+    def add_corrected(self, *words):
+        text = "".join(json.dumps(dict(json.loads(line), corrected=True)) + "\n"
+                       for line in self.lines(*words).splitlines())
+        return self.run_vocab("add", text=text)
+
+    def show(self, command, times):
+        return [self.run_vocab(command).split()[0] for _ in range(times)]
+
+    def test_corrected_words_alternate_with_others(self):
+        self.add("a", "b", "c", "d")
+        self.add_corrected("X", "Y")
+        shown = self.show("next", 8)
+        self.assertEqual(shown, ["X", "a", "Y", "b", "X", "c", "Y", "d"])
+        self.assertEqual(self.show("prev", 7), shown[-2::-1])
+        self.assertEqual(self.show("next", 3), shown[1:4])
+        self.run_vocab("known", "X")
+        self.run_vocab("known", "Y")
+        self.assertEqual(self.show("next", 4), ["c", "d", "a", "b"])
+
+    def test_many_corrected_words_still_appear_more_often(self):
+        self.add("a", "b")
+        self.add_corrected("U", "V", "W", "X")
+        shown = self.show("next", 20)
+        self.assertEqual({w: shown.count(w) for w in "abUVWX"},
+                         {"a": 2, "b": 2, "U": 4, "V": 4, "W": 4, "X": 4})
+        self.assertEqual(self.show("prev", 19), shown[-2::-1])
+
+    def test_corrected_mark_is_kept(self):
+        self.add("one", "two")
+        self.add_corrected("one")
+        self.add("one")
+        self.assertEqual([(e["count"], e.get("corrected")) for e in self.saved()],
+                         [(3, True), (1, None)])
+        self.run_vocab("add", text=self.lines("x").replace("}", ', "corrected": "yes"}'), code=1)
+
+    def test_old_state_continues(self):
+        self.add("a", "b", "c")
+        self.add_corrected("X")
+        self.words.with_suffix(".state.json").write_text('{"word": "b", "since": 0}')
+        self.assertEqual(self.show("next", 3), ["X", "c", "X"])
+
     def test_word_changes_after_interval(self):
         self.add("one", "two")
         self.run_vocab("current")

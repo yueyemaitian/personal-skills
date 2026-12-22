@@ -22,8 +22,8 @@ A four-step English writing coach designed for learners re-entering an English-s
 **What it does:**
 1. **Correct** — Rewrites the user's message with grammar fixes and explains each change
 2. **Respond** — Answers the actual request with inline vocabulary annotations (pronunciation + Chinese translation)
-3. **Vocabulary block** — Summarizes 3–6 key words/phrases in a table
-4. **Save** — Saves each word once in the vocabulary file and increases its `count` when it appears again. The status lines rotate through the words you have not learned yet, with their examples
+3. **Vocabulary block** — Summarizes 3–6 key words/phrases in a table, putting those corrected in the user's message before those from the response
+4. **Save** — Saves each word once in the vocabulary file and increases its `count` when it appears again. The status lines rotate through the words you have not learned yet, with their examples, and show words corrected in your messages more often
 
 **Config:** `skills/english-coach/config.json`
 - `vocabulary_file` — path to the vocabulary file, which must end in `.jsonl` (default: `~/english-coach/vocabulary.jsonl`)

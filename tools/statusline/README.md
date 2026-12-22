@@ -18,7 +18,10 @@ the local thread database and session log. Missing data can leave the field blan
 ## Vocabulary
 
 The status line rotates through unlearned words from the English coach, each
-with its example sentence as the last field. A word that has appeared more than
+with its example sentence as the last field. Words corrected in your own
+messages alternate with the other words. When there are many corrected words,
+several are shown for each other word, so each one still appears at least twice
+as often. A word that has appeared more than
 once also shows its count, such as `×3`, after the Chinese. A narrow window may wrap it or cut
 it off. Set
 `VOCAB_ROTATE_SECONDS` to change the interval from 180 seconds. All windows
