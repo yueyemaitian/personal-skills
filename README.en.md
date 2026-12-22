@@ -77,7 +77,7 @@ ln -s "$PWD/skills/english-coach" ~/.codex/skills/english-coach
 
 #### Vocabulary
 
-Run these from the repository root. All windows share one current word.
+Send `statusline --known` by itself in Codex or Claude Code to ask english-coach to mark the displayed word as learned. Sessions using the same vocabulary file share the rotation. If the client misses the shortcut, run the `known` command below from the repository root without a word argument.
 
 | Command | Purpose |
 |---|---|

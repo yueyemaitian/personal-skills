@@ -3,10 +3,21 @@ name: english-coach
 description: |
   English writing coach. Automatically correct and improve the user's English before fulfilling their request.
   TRIGGER when: the user's message is written in English (any English text, regardless of grammar quality).
-  DO NOT TRIGGER when: the user writes entirely in Chinese or other non-English languages.
+  TRIGGER also for the exact command "statusline --known" or requests in any language to mark the current status bar word as learned (e.g. 将状态栏当前单词标记为已记住).
+  For other requests, DO NOT TRIGGER when: the user writes entirely in Chinese or other non-English languages.
 ---
 
 # English Coach
+
+## Mark the displayed word as learned
+
+Handle this before coaching. If the entire trimmed message is `statusline --known`
+or the user asks to mark the displayed vocabulary word as learned, run
+`python3 "<skill-dir>/vocab.py" known` once, replacing `<skill-dir>` with
+the directory containing this SKILL.md. Skip the statusline MCP tool.
+Report the word returned by the script or its error, then stop. Never retry
+automatically because success advances the displayed word. A question about
+the shortcut alone does not authorize changing the vocabulary.
 
 > ⚠️ **ALWAYS invoke this skill via the Skill tool BEFORE answering any English message — even if the message is a question *about* this skill itself. No exceptions.**
 

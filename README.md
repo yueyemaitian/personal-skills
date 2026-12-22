@@ -77,7 +77,7 @@ ln -s "$PWD/skills/english-coach" ~/.codex/skills/english-coach
 
 #### 生词本
 
-在仓库根目录运行。所有窗口共用同一个当前词。
+在 Codex 或 Claude Code 对话中单独发送 `statusline --known`，让 english-coach 将当前显示的词标为已记住。使用同一生词本的会话共享轮播状态。若客户端未识别快捷指令，可在仓库根目录执行下表中的 `known` 命令，不带词参数。
 
 | 命令 | 作用 |
 |---|---|
