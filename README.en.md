@@ -17,15 +17,16 @@
 | **Deployed (Codex)** | `~/.codex/skills/english-coach` → (symlink) |
 | **Trigger** | Messages containing natural-language English |
 
-A three-step English writing coach designed for learners re-entering an English-speaking workplace. User background is fully configurable per person.
+A four-step English writing coach designed for learners re-entering an English-speaking workplace. User background is fully configurable per person.
 
 **What it does:**
 1. **Correct** — Rewrites the user's message with grammar fixes and explains each change
 2. **Respond** — Answers the actual request with inline vocabulary annotations (pronunciation + Chinese translation)
-3. **Vocabulary block** — Summarizes 3–6 key words/phrases in a table, then appends them to a persistent vocabulary log
+3. **Vocabulary block** — Summarizes 3–6 key words/phrases in a table
+4. **Save** — Adds new words to the vocabulary file without duplicates. The status lines rotate through the words you have not learned yet, with their examples
 
 **Config:** `skills/english-coach/config.json`
-- `vocabulary_file` — path to the persistent vocabulary log (default: `~/english-coach/english-vocabulary.md`)
+- `vocabulary_file` — path to the vocabulary file, which must end in `.jsonl` (default: `~/english-coach/vocabulary.jsonl`)
 - `user_background.english_level` — user's current English proficiency
 - `user_background.target` — target workplace / context
 - `user_background.needs` — focus areas for correction and annotation
@@ -52,6 +53,7 @@ personal-skills/
 ├── skills/
 │   └── english-coach/
 │       ├── SKILL.md       # Skill prompt and execution logic
+│       ├── vocab.py       # Vocabulary file and rotation
 │       └── config.json    # Per-user configuration
 └── tools/
     └── statusline/
@@ -65,7 +67,7 @@ personal-skills/
 
 ### English coaching
 
-Run these commands from the repository root. The skill reads its settings from `~/.claude/skills/english-coach/config.json` even in Codex, so keep the Claude link for Codex-only setups. Skip links that already exist.
+Requires Python 3.9 or later. Run these commands from the repository root. Create links only for the clients you use, and skip links that already exist.
 
 ```bash
 mkdir -p ~/.claude/skills ~/.codex/skills ~/english-coach
@@ -73,7 +75,22 @@ ln -s "$PWD/skills/english-coach" ~/.claude/skills/english-coach
 ln -s "$PWD/skills/english-coach" ~/.codex/skills/english-coach
 ```
 
+#### Vocabulary
+
+Run these from the repository root. All windows share one current word.
+
+| Command | Purpose |
+|---|---|
+| `python3 skills/english-coach/vocab.py known [word]` | Mark a word, by default the current one, as learned |
+| `python3 skills/english-coach/vocab.py unknown <word>` | Undo that mark |
+| `python3 skills/english-coach/vocab.py next` / `prev` | Switch words |
+| `python3 skills/english-coach/vocab.py migrate [file]` | Import the old Markdown tables and keep the original file |
+
+By default, `migrate` reads `english-vocabulary.md` beside the vocabulary file.
+
 #### Codex
+
+If Codex runs in the `workspace-write` sandbox, add the absolute path of `~/english-coach` to `writable_roots` under `[sandbox_workspace_write]` in `~/.codex/config.toml`. Otherwise it cannot save words.
 
 For coaching on every English message, append [the coaching instructions](config/codex/AGENTS.md) once to `~/.codex/AGENTS.md`. To enable coaching for one project only, use `AGENTS.md` in that project's root instead.
 
@@ -81,4 +98,4 @@ Start a new session and try `Explain this project.` Check that the correction ap
 
 ### Statusline
 
-Both clients share Python formatting in `common.py`. Existing symlinks still work. Restart Codex to reload the provider. See the [setup and testing guide](tools/statusline/README.md).
+Both clients share Python formatting in `common.py` and need only Python 3.9 or later, not jq. Existing symlinks still work. Restart Codex to reload the provider. See the [setup and testing guide](tools/statusline/README.md).

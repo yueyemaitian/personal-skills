@@ -1,0 +1,123 @@
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SKILL = Path(__file__).resolve().parents[1] / "skills" / "english-coach"
+
+
+class Vocabulary(unittest.TestCase):
+    def setUp(self):
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        self.home = Path(home.name)
+        self.script = self.home / "vocab.py"
+        shutil.copy(SKILL / "vocab.py", self.script)
+        shutil.copy(SKILL / "config.json", self.home)
+        self.words = self.home / "english-coach" / "vocabulary.jsonl"
+        self.env = dict(os.environ, HOME=home.name, USERPROFILE=home.name)
+        self.env.pop("VOCAB_ROTATE_SECONDS", None)
+
+    def start(self, *args):
+        return subprocess.Popen([sys.executable, self.script, *args], env=self.env,
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, encoding="utf-8")
+
+    def run_vocab(self, *args, text="", code=0):
+        process = self.start(*args)
+        out, err = process.communicate(text)
+        self.assertEqual(process.returncode, code, err)
+        return err if code else out.strip()
+
+    def add(self, *words):
+        return self.run_vocab("add", text=self.lines(*words))
+
+    def lines(self, *words):
+        return "".join(json.dumps({"word": w, "ipa": "/x/", "zh": "词",
+                                   "example": f"Use {w}."}, ensure_ascii=False) + "\n" for w in words)
+
+    def saved(self):
+        return [json.loads(line) for line in self.words.read_text(encoding="utf-8").splitlines()]
+
+    def test_add_skips_duplicates_even_when_known(self):
+        self.assertTrue(self.add("one", "two").startswith("Added 2, already saved 0"))
+        self.run_vocab("known", "one")
+        self.assertTrue(self.add(" ONE ", "three", "Three").startswith("Added 1, already saved 2"))
+        self.assertEqual([(e["word"], e["known"]) for e in self.saved()],
+                         [("one", True), ("two", False), ("three", False)])
+
+    def test_bad_input_changes_nothing(self):
+        self.add("one")
+        before = self.words.read_bytes()
+        self.run_vocab("add", text=self.lines("two") + "oops\n", code=1)
+        self.run_vocab("add", text='{"word":"two"}', code=1)
+        self.run_vocab("add", text='{"word":"two","zh":"二"}', code=1)
+        self.assertEqual(self.words.read_bytes(), before)
+
+    def test_broken_config_is_reported(self):
+        (self.home / "config.json").write_text("{")
+        self.assertIn("config.json", self.run_vocab("add", text=self.lines("one"), code=1))
+        self.assertFalse(self.words.parent.exists())
+        self.assertFalse((self.home / "english-vocabulary.md").exists())
+
+    def test_rotation_and_marks(self):
+        self.assertEqual(self.run_vocab("current"), "")
+        self.run_vocab("known", code=1)
+        self.add("one", "two", "three")
+        self.assertEqual(self.run_vocab("current"), "one /x/ 词\nUse one.")
+        self.assertEqual(self.run_vocab("current"), "one /x/ 词\nUse one.")
+        self.assertEqual(self.run_vocab("prev"), "three /x/ 词\nUse three.")
+        self.assertEqual(self.run_vocab("next"), "one /x/ 词\nUse one.")
+        self.assertEqual(self.run_vocab("known"), "Marked as known: one")
+        self.assertEqual(self.run_vocab("current"), "two /x/ 词\nUse two.")
+        self.run_vocab("known", "three")
+        self.assertEqual(self.run_vocab("next"), "two /x/ 词\nUse two.")
+        self.run_vocab("known")
+        self.assertEqual(self.run_vocab("current"), "")
+        self.run_vocab("unknown", "one")
+        self.assertEqual(self.run_vocab("current"), "one /x/ 词\nUse one.")
+
+    def test_word_changes_after_interval(self):
+        self.add("one", "two")
+        self.run_vocab("current")
+        state = self.words.with_suffix(".state.json")
+        state.write_text(json.dumps({"word": "one", "since": 0}))
+        self.assertEqual(self.run_vocab("current"), "two /x/ 词\nUse two.")
+
+    def test_long_entry_is_shortened(self):
+        self.run_vocab("add", text=json.dumps(
+            {"word": "pick up where we left off", "ipa": "x" * 20, "zh": "从上次停下的地方继续",
+             "example": "y" * 101}))
+        self.assertEqual(self.run_vocab("current"), "pick up where we left off 从上次停下的…\n" + "y" * 99 + "…")
+
+    def test_concurrent_adds(self):
+        jobs = [(self.start("add"), self.lines(f"word{i}")) for i in range(12)]
+        for process, text in jobs:
+            process.stdin.write(text)
+            process.stdin.close()
+        for process, _ in jobs:
+            self.assertEqual(process.wait(), 0, process.stderr.read())
+            process.stdout.close()
+            process.stderr.close()
+        self.assertEqual(len(self.saved()), 12)
+
+    def test_migrate(self):
+        self.words.parent.mkdir()
+        old = self.words.with_name("english-vocabulary.md")
+        table = ("## 2026-12-18 — hi\n\n| Word | Pronunciation | Chinese | Example |\n"
+                 "|---|---|---|---|\n| and/or | /x/ | 和/或 | a \\| b |\n| And/Or | /x/ | 和/或 | c |\n")
+        old.write_text(table, encoding="utf-8")
+        self.assertTrue(self.run_vocab("migrate").startswith("Added 1, already saved 1"))
+        self.assertEqual(self.saved(), [{"word": "and/or", "ipa": "x", "zh": "和/或",
+                                         "example": "a | b", "added": "2026-12-18", "known": False}])
+        self.assertEqual(old.read_text(encoding="utf-8"), table)
+        old.write_text(table + "| broken |\n", encoding="utf-8")
+        self.assertIn("7", self.run_vocab("migrate", code=1))
+
+
+if __name__ == "__main__":
+    unittest.main()

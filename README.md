@@ -17,15 +17,16 @@
 | **部署（Codex）** | `~/.codex/skills/english-coach` → （符号链接） |
 | **触发条件** | 用户消息中包含自然语言英文 |
 
-针对重返英语职场的学习者设计的三步英语写作辅导技能，用户背景可通过配置文件个性化。
+针对重返英语职场的学习者设计的四步英语写作辅导技能，用户背景可通过配置文件个性化。
 
 **功能说明：**
 1. **纠错** — 改写用户消息，修正语法并逐条解释改动原因
 2. **回答** — 完成实际任务，同时对生词进行行内标注（音标 + 中文翻译）
-3. **词汇总结** — 以表格形式整理 3–6 个关键词汇，并自动追加保存到词汇日志文件
+3. **词汇总结** — 以表格形式整理 3–6 个关键词汇
+4. **保存生词** — 自动去重后存入生词本，并在状态栏轮播还没记住的词及其例句
 
 **配置文件：** `skills/english-coach/config.json`
-- `vocabulary_file` — 词汇日志保存路径（默认：`~/english-coach/english-vocabulary.md`）
+- `vocabulary_file` — 生词本路径，须以 `.jsonl` 结尾（默认：`~/english-coach/vocabulary.jsonl`）
 - `user_background.english_level` — 用户当前英语水平
 - `user_background.target` — 目标职场 / 使用场景
 - `user_background.needs` — 纠错与标注的侧重方向
@@ -52,6 +53,7 @@ personal-skills/
 ├── skills/
 │   └── english-coach/
 │       ├── SKILL.md       # Skill 提示词与执行逻辑
+│       ├── vocab.py       # 生词本与轮播管理
 │       └── config.json    # 用户个性化配置
 └── tools/
     └── statusline/
@@ -65,7 +67,7 @@ personal-skills/
 
 ### 英语教练
 
-在仓库根目录运行以下命令。即使只使用 Codex，也请保留 Claude 的符号链接，因为技能从 `~/.claude/skills/english-coach/config.json` 读取配置。已存在的链接可跳过。
+需要 Python 3.9 或更高版本。在仓库根目录运行以下命令，只需为使用的客户端创建链接，已存在的链接可跳过。
 
 ```bash
 mkdir -p ~/.claude/skills ~/.codex/skills ~/english-coach
@@ -73,7 +75,22 @@ ln -s "$PWD/skills/english-coach" ~/.claude/skills/english-coach
 ln -s "$PWD/skills/english-coach" ~/.codex/skills/english-coach
 ```
 
+#### 生词本
+
+在仓库根目录运行。所有窗口共用同一个当前词。
+
+| 命令 | 作用 |
+|---|---|
+| `python3 skills/english-coach/vocab.py known [词]` | 标为已记住，默认标当前词 |
+| `python3 skills/english-coach/vocab.py unknown <词>` | 撤销标记 |
+| `python3 skills/english-coach/vocab.py next` / `prev` | 手动切换 |
+| `python3 skills/english-coach/vocab.py migrate [文件]` | 导入旧的 Markdown 生词表，原文件保留 |
+
+`migrate` 默认读取生词本同目录下的 `english-vocabulary.md`。
+
 #### Codex
+
+如果 Codex 在 `workspace-write` 沙箱中运行，请在 `~/.codex/config.toml` 的 `[sandbox_workspace_write]` 中把 `~/english-coach` 的绝对路径加入 `writable_roots`，否则生词无法保存。
 
 如需对每条英文消息进行辅导，请将[英语教练指令](config/codex/AGENTS.md)追加到 `~/.codex/AGENTS.md`，只需添加一次。如果只想在单个项目中启用，请改为追加到该项目根目录下的 `AGENTS.md`。
 
@@ -81,4 +98,4 @@ ln -s "$PWD/skills/english-coach" ~/.codex/skills/english-coach
 
 ### 状态栏
 
-两个客户端共用 `common.py` 的格式化逻辑，只依赖 Python 标准库。已有符号链接仍可使用，重启 Codex 即可加载新版服务。详见[安装、配置和测试说明](tools/statusline/README.md)。
+两个客户端共用 `common.py` 的格式化逻辑，只需 Python 3.9 或更高版本，不需要 jq。已有符号链接仍可使用，重启 Codex 即可加载新版服务。详见[安装、配置和测试说明](tools/statusline/README.md)。

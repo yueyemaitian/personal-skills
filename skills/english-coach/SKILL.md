@@ -10,7 +10,7 @@ description: |
 
 > ⚠️ **ALWAYS invoke this skill via the Skill tool BEFORE answering any English message — even if the message is a question *about* this skill itself. No exceptions.**
 
-Read `~/.claude/skills/english-coach/config.json` for `english_level`, `target`, and `needs`. Adapt tone and vocabulary difficulty accordingly.
+Read `config.json` in the same directory as this SKILL.md for `english_level`, `target`, and `needs`. Adapt tone and vocabulary difficulty accordingly.
 
 ---
 
@@ -42,7 +42,7 @@ Complete the task. Annotate unfamiliar words **inline** at first occurrence:
 
 > `**word** /pronunciation/ (中文翻译)`
 
-- Only words a CET-6 learner who hasn't used English for 20 years would find unfamiliar
+- Only words a learner at the configured `english_level` would find unfamiliar
 - First occurrence only; skip basic words (file, run, test, code)
 
 ---
@@ -61,19 +61,23 @@ Pick 3–6 words from your Step 2 response: prioritize jargon, workplace phrases
 
 ---
 
-## Step 4 — Append Vocabulary to File
+## Step 4 — Save the Vocabulary
+
+Pass the Step 3 words to `vocab.py`, one JSON object per line. Replace `<skill-dir>` with the actual directory of this SKILL.md.
 
 ```bash
-CONFIG=~/.claude/skills/english-coach/config.json
-VOCAB_FILE=$(python3 -c "import json,os; d=json.load(open('$CONFIG')); print(os.path.expanduser(d.get('vocabulary_file','~/english-vocabulary.md')))" 2>/dev/null || echo "$HOME/english-vocabulary.md")
-cat >> "$VOCAB_FILE" << 'VOCAB_EOF'
-## <YYYY-MM-DD> — <first 6 words of user message>
-
-| Word / Phrase | Pronunciation | Chinese | Example |
-|---|---|---|---|
-| ... | ... | ... | ... |
-
+SKILL_DIR="<skill-dir>"
+PY=
+for c in python3 python; do
+  "$c" -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1 && { PY=$c; break; }
+done
+[ -n "$PY" ] || { echo "english-coach: Python 3.9+ not found" >&2; exit 1; }
+"$PY" "$SKILL_DIR/vocab.py" add << 'VOCAB_EOF'
+{"word":"ascending","ipa":"əˈsendɪŋ","zh":"升序的","example":"Sort the results in ascending order."}
 VOCAB_EOF
 ```
 
-Confirm with: `✅ Saved N words to <path>`
+The script skips words that are already saved. Report the numbers it prints:
+
+- Success: `✅ Added N words, M already saved: <path>`
+- Failure: say the words were not saved and give the error. Do not write them to another file.

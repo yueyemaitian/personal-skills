@@ -8,7 +8,7 @@ from pathlib import Path
 from functools import lru_cache
 from contextlib import closing
 
-from common import parts, percentage
+from common import mapping, parts, percentage
 
 # Codex home directory — set via CODEX_HOME env var injected by Codex itself,
 # or falls back to the conventional ~/.codex location.
@@ -24,6 +24,13 @@ TOOL = {
         "openai/ui": {"entrypoints": [{"type": "statusline", "resourceUri": URI}]}
     },
 }
+
+
+class RpcError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
 
 @lru_cache(maxsize=16)
 def session_path(thread_id):
@@ -55,7 +62,7 @@ def recent_usage(path, mtime):
 
 
 def context_percent(thread):
-    context = thread.get("usage", {}).get("context") or {}
+    context = mapping(mapping(thread.get("usage")).get("context"))
     if context.get("used_percentage") is not None:
         return context["used_percentage"]
     used = context.get("used_tokens")
@@ -73,23 +80,29 @@ def context_percent(thread):
 
 
 def render(state):
-    thread = state.get("thread", {})
-    model = thread.get("model", {}).get("display_name") or "Codex"
+    state = mapping(state)
+    thread = mapping(state.get("thread"))
+    model = mapping(thread.get("model")).get("display_name") or "Codex"
     meters = []
-    limits = state.get("account", {}).get("rate_limits", [])
-    limit = next((r for r in limits if r["limit_id"] == "codex"), limits[0] if limits else {})
+    limits = mapping(state.get("account")).get("rate_limits")
+    limits = [r for r in limits if isinstance(r, dict)] if isinstance(limits, list) else []
+    limit = next((r for r in limits if r.get("limit_id") == "codex"), limits[0] if limits else {})
     for key, minutes in [("primary_limit", 300), ("secondary_limit", 10080)]:
-        w = limit.get(key)
+        w = mapping(limit.get(key))
         if w:
             duration = w.get("window_minutes") or minutes
             label = {300: "5h", 10080: "7d"}.get(duration, f"{duration}m")
             meters.append((label, w.get("used_percent"), w.get("resets_at")))
-    fields = parts(model, context_percent(thread), meters)
+    fields, example = parts(model, context_percent(thread), meters)
+    if example:
+        fields.append(example)
     return {"type": "row", "props": {"gap": 2, "rowGap": 0, "wrap": "wrap"},
             "children": [{"type": "text", "children": [p]} for p in fields]}
 
 
 def respond(method, params):
+    if not isinstance(params, dict):
+        raise RpcError(-32602, "Invalid parameters")
     if method == "initialize":
         return {
             "protocolVersion": "2025-06-18",
@@ -102,7 +115,7 @@ def respond(method, params):
         return {"tools": [TOOL]}
     if method == "tools/call":
         if params.get("name") != TOOL["name"]:
-            raise ValueError("Unknown tool name")
+            raise RpcError(-32602, "Unknown tool name")
         return {
             "content": [{"type": "text", "text": f"The statusline resource is {URI}."}]
         }
@@ -116,8 +129,8 @@ def respond(method, params):
         return {"resourceTemplates": []}
     if method == "resources/read":
         if params.get("uri") != URI:
-            raise ValueError("Unknown resource URI")
-        state = params.get("_meta", {}).get("com.openai/codex-statusline-state", {})
+            raise RpcError(-32602, "Unknown resource URI")
+        state = mapping(params.get("_meta")).get("com.openai/codex-statusline-state")
         return {
             "contents": [
                 {
@@ -127,7 +140,7 @@ def respond(method, params):
                 }
             ]
         }
-    raise KeyError(method)
+    raise RpcError(-32601, "Method not found")
 
 
 def main():
@@ -143,13 +156,13 @@ def main():
                 continue
             else:
                 reply["id"] = request["id"]
-                reply["result"] = respond(request["method"], request.get("params", {}))
+                reply["result"] = respond(request["method"], request.get("params") or {})
         except json.JSONDecodeError:
             reply["error"] = {"code": -32700, "message": "Parse error"}
-        except KeyError:
-            reply["error"] = {"code": -32601, "message": "Method not found"}
-        except (TypeError, ValueError, AttributeError):
-            reply["error"] = {"code": -32602, "message": "Invalid parameters"}
+        except RpcError as error:
+            reply["error"] = {"code": error.code, "message": str(error)}
+        except Exception:
+            reply["error"] = {"code": -32603, "message": "Internal error"}
         print(json.dumps(reply), flush=True)
 
 

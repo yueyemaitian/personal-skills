@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""Manage the vocabulary file and the word shown in the status lines."""
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import unicodedata
+from contextlib import contextmanager
+from datetime import date
+from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+    import msvcrt
+
+CONFIG = Path(__file__).resolve().with_name("config.json")
+MAX_WIDTH = 40
+MAX_EXAMPLE_WIDTH = 100
+
+
+class VocabError(Exception):
+    pass
+
+
+def vocabulary_path():
+    try:
+        name = json.loads(CONFIG.read_text(encoding="utf-8"))["vocabulary_file"]
+        path = Path(name).expanduser().resolve()
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
+        raise VocabError(f"cannot read vocabulary_file from {CONFIG}: {error!r}")
+    if path.suffix != ".jsonl":
+        raise VocabError(f"vocabulary_file must end in .jsonl: {path}")
+    return path
+
+
+def state_path(path):
+    return path.with_suffix(".state.json")
+
+
+@contextmanager
+def locked(path):
+    """Serialize writers. The system releases the lock if a process is killed."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.with_suffix(".lock").open("a+b") as stream:
+        if fcntl:
+            fcntl.flock(stream, fcntl.LOCK_EX)
+        else:
+            stream.seek(0)
+            msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+        try:
+            yield
+        finally:
+            if not fcntl:
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def replace(path, text):
+    """Replace a file atomically. Call with the lock held."""
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(text, encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def load(path):
+    try:
+        lines = path.read_text(encoding="utf-8").split("\n")
+    except FileNotFoundError:
+        return []
+    entries = []
+    for number, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+            valid = isinstance(entry["word"], str)
+        except (ValueError, KeyError, TypeError):
+            valid = False
+        if not valid:
+            raise VocabError(f"invalid entry at {path}:{number}")
+        entries.append(entry)
+    return entries
+
+
+def save(path, entries):
+    replace(path, "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries))
+
+
+def load_state(path):
+    try:
+        state = json.loads(state_path(path).read_text(encoding="utf-8"))
+        return state if isinstance(state, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(path, entry):
+    state = {"word": entry["word"] if entry else None, "since": int(time.time())}
+    replace(state_path(path), json.dumps(state, ensure_ascii=False) + "\n")
+
+
+def clean(value):
+    if not isinstance(value, str):
+        return ""
+    return " ".join("".join(c if c.isprintable() else " " for c in value).split())
+
+
+def key(word):
+    return clean(word).casefold()
+
+
+def find(entries, word):
+    return next((e for e in entries if key(e["word"]) == key(word)), None)
+
+
+def merge(path, new):
+    """Append new entries and return the numbers added and already present."""
+    with locked(path):
+        entries = load(path)
+        seen = {key(e["word"]) for e in entries}
+        before = len(entries)
+        for entry in new:
+            if key(entry["word"]) not in seen:
+                seen.add(key(entry["word"]))
+                entries.append(entry)
+        added = len(entries) - before
+        if added:
+            save(path, entries)
+    return added, len(new) - added
+
+
+def make_entry(word, ipa, zh, example, added):
+    entry = {"word": clean(word), "ipa": clean(ipa).strip("/ "), "zh": clean(zh),
+             "example": clean(example), "added": added, "known": False}
+    if not entry["word"] or not entry["zh"]:
+        raise VocabError("each entry needs a non-empty word and zh")
+    return entry
+
+
+def parse_input(text):
+    entries = []
+    for number, line in enumerate(text.split("\n"), 1):
+        if not line.strip():
+            continue
+        try:
+            item = json.loads(line)
+        except ValueError as error:
+            raise VocabError(f"input line {number} is not valid JSON: {error}")
+        if not isinstance(item, dict):
+            raise VocabError(f"input line {number} is not a JSON object")
+        entry = make_entry(item.get("word"), item.get("ipa"), item.get("zh"),
+                           item.get("example"), date.today().isoformat())
+        if not entry["example"]:
+            raise VocabError(f"input line {number} needs an example")
+        entries.append(entry)
+    if not entries:
+        raise VocabError("no words on standard input")
+    return entries
+
+
+def parse_markdown(text):
+    """Return entries from the old tables and the line numbers that do not fit."""
+    entries, skipped = [], []
+    added = date.today().isoformat()
+    for number, line in enumerate(text.splitlines(), 1):
+        heading = re.match(r"## (\d{4}-\d\d-\d\d)", line)
+        if heading:
+            added = heading.group(1)
+        if not line.strip().startswith("|"):
+            continue
+        cells = [c.strip().replace("\\|", "|")
+                 for c in re.split(r"(?<!\\)\|", line.strip())[1:-1]]
+        if all(re.fullmatch(r":?-+:?", c) for c in cells) or cells[1:2] == ["Pronunciation"]:
+            continue
+        try:
+            word, ipa, zh, example = cells
+            entries.append(make_entry(word, ipa, zh, example, added))
+        except (ValueError, VocabError):
+            skipped.append(number)
+    return entries, skipped
+
+
+def step(entries, word, direction=1):
+    """Return the nearest unlearned entry before or after word, wrapping around."""
+    if not entries:
+        return None
+    start = next((i for i, e in enumerate(entries) if word and key(e["word"]) == key(word)),
+                 -1 if direction > 0 else 0)
+    for offset in range(1, len(entries) + 1):
+        entry = entries[(start + direction * offset) % len(entries)]
+        if not entry.get("known"):
+            return entry
+    return None
+
+
+def interval():
+    try:
+        return max(1, int(os.environ.get("VOCAB_ROTATE_SECONDS", "")))
+    except ValueError:
+        return 180
+
+
+def active(path, entries):
+    """Return the shared current entry while its time lasts."""
+    state = load_state(path)
+    word, since = state.get("word"), state.get("since")
+    if isinstance(word, str) and isinstance(since, (int, float)):
+        entry = find(entries, word)
+        if entry and not entry.get("known") and 0 <= time.time() - since < interval():
+            return entry
+    return None
+
+
+def current():
+    path = vocabulary_path()
+    entries = load(path)
+    if all(e.get("known") for e in entries):
+        return None
+    entry = active(path, entries)
+    if entry:
+        return entry
+    with locked(path):
+        entries = load(path)
+        # Another window may have changed the word while this one waited.
+        entry = active(path, entries)
+        if not entry:
+            entry = step(entries, load_state(path).get("word"))
+            save_state(path, entry)
+    return entry
+
+
+def width(text):
+    return sum(0 if unicodedata.combining(c) else
+               2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in text)
+
+
+def shorten(text, limit):
+    if width(text) <= limit:
+        return text
+    while width(text) > limit - 1:
+        text = text[:-1]
+    return text.rstrip() + "…"
+
+
+def label(entry):
+    """Format an entry for a status line, dropping the IPA first if it is long."""
+    word, ipa, zh = (clean(entry.get(k)) for k in ("word", "ipa", "zh"))
+    text = " ".join(filter(None, [word, f"/{ipa}/" if ipa else "", zh]))
+    if width(text) > MAX_WIDTH:
+        text = f"{word} {zh}".strip()
+    return shorten(text, MAX_WIDTH)
+
+
+def example(entry):
+    """Format the example for a status line, without the quotes around old ones."""
+    text = clean(entry.get("example"))
+    if len(text) > 1 and text[0] == text[-1] == '"':
+        text = text[1:-1].strip()
+    return shorten(text, MAX_EXAMPLE_WIDTH)
+
+
+def set_known(word, known):
+    path = vocabulary_path()
+    with locked(path):
+        entries = load(path)
+        shown = load_state(path).get("word")
+        word = word or shown
+        if not word:
+            raise VocabError("no word is being shown")
+        entry = find(entries, word)
+        if not entry:
+            raise VocabError(f"word not found: {word}")
+        entry["known"] = known
+        save(path, entries)
+        if known and shown and key(shown) == key(word):
+            save_state(path, step(entries, shown))
+    return entry
+
+
+def move(direction):
+    path = vocabulary_path()
+    with locked(path):
+        entry = step(load(path), load_state(path).get("word"), direction)
+        save_state(path, entry)
+    return entry
+
+
+def run(args):
+    if args.command == "add":
+        path = vocabulary_path()
+        added, existing = merge(path, parse_input(sys.stdin.buffer.read().decode("utf-8-sig")))
+        print(f"Added {added}, already saved {existing}: {path}")
+    elif args.command == "migrate":
+        path = vocabulary_path()
+        source = Path(args.file).expanduser() if args.file else path.with_name("english-vocabulary.md")
+        entries, skipped = parse_markdown(source.read_text(encoding="utf-8"))
+        added, existing = merge(path, entries)
+        print(f"Added {added}, already saved {existing}: {path}")
+        if skipped:
+            raise VocabError(f"could not read these lines of {source}: "
+                             + ", ".join(map(str, skipped)))
+    elif args.command in ("known", "unknown"):
+        entry = set_known(" ".join(args.word), args.command == "known")
+        print(f"Marked as {args.command}: {entry['word']}")
+    else:
+        entry = current() if args.command == "current" else move(1 if args.command == "next" else -1)
+        if entry:
+            print("\n".join(filter(None, [label(entry), example(entry)])))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("add", help="add JSON lines from standard input, skipping duplicates")
+    commands.add_parser("current", help="print the word to show now")
+    commands.add_parser("next", help="show the next word")
+    commands.add_parser("prev", help="show the previous word")
+    commands.add_parser("known", help="mark a word, by default the current one, as learned"
+                        ).add_argument("word", nargs="*")
+    commands.add_parser("unknown", help="mark a word as not learned"
+                        ).add_argument("word", nargs="+")
+    commands.add_parser("migrate", help="import the old Markdown tables"
+                        ).add_argument("file", nargs="?")
+    args = parser.parse_args()
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
+    try:
+        run(args)
+    except (VocabError, OSError, UnicodeError) as error:
+        sys.exit(f"vocab: {error}")
+
+
+if __name__ == "__main__":
+    main()

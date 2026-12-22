@@ -6,14 +6,25 @@ Both adapters use Python 3.9+ and the standard library. Keep `common.py` beside
 checkout need no configuration changes. Restart Codex to reload its MCP process.
 
 ```text
-Demo  🟢 ctx 25%  🟡 5h 65% ↻ 14:30  🔴 7d 85% ↻ 12-25 08:00  · Alice
+Demo  🟢 ctx 25%  🟡 5h 65% ⟳ 14:30  🔴 7d 85% ⟳ 12-25 08:00  · Alice  · ascending /əˈsendɪŋ/ 升序的
+Sort the results in ascending order.
 ```
 
 Edit `common.py` to change the colors, labels or spacing within each field.
 Yellow starts at 50% and red at 80%. Reset times use the local time zone.
-Claude prefers the account display name and falls back to the system user.
+Claude prefers the account display name, then the email prefix, then the system user.
 Codex uses the system user. If Codex omits context usage, its adapter tries
 the local thread database and session log. Missing data can leave the field blank.
+
+## Vocabulary
+
+The status line rotates through unlearned words from the English coach, each
+with its example sentence. Claude Code shows the example on a second line.
+Codex shows it as the last field, which wraps in a narrow window. Set
+`VOCAB_ROTATE_SECONDS` to change the interval from 180 seconds. All windows
+share the current word, so an idle window may show an older one. Both are
+hidden when no words are left or the vocabulary cannot be read. See the
+[main README](../../README.en.md#vocabulary) for the commands.
 
 ## New installations on macOS or Linux
 
@@ -33,10 +44,14 @@ In `~/.claude/settings.json`, configure the plain-text command.
 {
   "statusLine": {
     "type": "command",
-    "command": "~/.claude/statusline.sh"
+    "command": "~/.claude/statusline.sh",
+    "refreshInterval": 60
   }
 }
 ```
+
+`refreshInterval` is in seconds. It keeps words rotating while a session is
+idle. Without it, the status line refreshes only on session activity.
 
 Test the command with sample input.
 
