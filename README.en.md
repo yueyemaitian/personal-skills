@@ -38,8 +38,8 @@ A three-step English writing coach designed for learners re-entering an English-
 
 | File | Deployed to | Description |
 |---|---|---|
-| `tools/statusline/statusline-claude.sh` | `~/.claude/statusline.sh` | Claude Code statusline provider |
-| `tools/statusline/statusline-codex.py` | `~/.codex/felix-footer.py` | Codex TUI statusline provider |
+| `tools/statusline/claude.py` | `~/.claude/statusline.sh` | Claude Code statusline provider |
+| `tools/statusline/codex.py` | `~/.codex/felix-footer.py` | Codex TUI statusline provider |
 
 ---
 
@@ -55,8 +55,10 @@ personal-skills/
 │       └── config.json    # Per-user configuration
 └── tools/
     └── statusline/
-        ├── statusline-claude.sh   # Claude Code statusline script
-        └── statusline-codex.py    # Codex statusline script
+        ├── common.py
+        ├── claude.py
+        ├── codex.py
+        └── README.md
 ```
 
 ## Deployment
@@ -79,7 +81,4 @@ Start a new session and try `Explain this project.` Check that the correction ap
 
 ### Statusline
 
-```bash
-ln -s ~/develop/aispace/personal-skills/tools/statusline/statusline-claude.sh ~/.claude/statusline.sh
-ln -s ~/develop/aispace/personal-skills/tools/statusline/statusline-codex.py ~/.codex/felix-footer.py
-```
+Both clients share Python formatting in `common.py`. Existing symlinks still work. Restart Codex to reload the provider. See the [setup and testing guide](tools/statusline/README.md).

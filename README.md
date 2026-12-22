@@ -38,8 +38,8 @@
 
 | 文件 | 部署目标 | 说明 |
 |---|---|---|
-| `tools/statusline/statusline-claude.sh` | `~/.claude/statusline.sh` | Claude Code 状态栏提供程序 |
-| `tools/statusline/statusline-codex.py` | `~/.codex/felix-footer.py` | Codex TUI 状态栏提供程序 |
+| `tools/statusline/claude.py` | `~/.claude/statusline.sh` | Claude Code 状态栏提供程序 |
+| `tools/statusline/codex.py` | `~/.codex/felix-footer.py` | Codex TUI 状态栏提供程序 |
 
 ---
 
@@ -55,8 +55,10 @@ personal-skills/
 │       └── config.json    # 用户个性化配置
 └── tools/
     └── statusline/
-        ├── statusline-claude.sh   # Claude Code 状态栏脚本
-        └── statusline-codex.py    # Codex 状态栏脚本
+        ├── common.py
+        ├── claude.py
+        ├── codex.py
+        └── README.md
 ```
 
 ## 部署方式
@@ -79,7 +81,4 @@ ln -s "$PWD/skills/english-coach" ~/.codex/skills/english-coach
 
 ### 状态栏
 
-```bash
-ln -s ~/develop/aispace/personal-skills/tools/statusline/statusline-claude.sh ~/.claude/statusline.sh
-ln -s ~/develop/aispace/personal-skills/tools/statusline/statusline-codex.py ~/.codex/felix-footer.py
-```
+两个客户端共用 `common.py` 的格式化逻辑，只依赖 Python 标准库。已有符号链接仍可使用，重启 Codex 即可加载新版服务。详见[安装、配置和测试说明](tools/statusline/README.md)。
