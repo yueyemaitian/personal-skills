@@ -47,8 +47,14 @@ class Vocabulary(unittest.TestCase):
         self.assertTrue(self.add("one", "two").startswith("Added 2, already saved 0"))
         self.run_vocab("known", "one")
         self.assertTrue(self.add(" ONE ", "three", "Three").startswith("Added 1, already saved 2"))
-        self.assertEqual([(e["word"], e["known"]) for e in self.saved()],
-                         [("one", True), ("two", False), ("three", False)])
+        self.assertEqual([(e["word"], e["known"], e["count"]) for e in self.saved()],
+                         [("one", True, 2), ("two", False, 1), ("three", False, 2)])
+
+    def test_entry_without_count(self):
+        self.words.parent.mkdir()
+        self.words.write_text('{"word": "one", "zh": "一"}\n', encoding="utf-8")
+        self.add("one")
+        self.assertEqual(self.saved(), [{"word": "one", "zh": "一", "count": 2}])
 
     def test_bad_input_changes_nothing(self):
         self.add("one")
@@ -94,8 +100,16 @@ class Vocabulary(unittest.TestCase):
              "example": "y" * 101}))
         self.assertEqual(self.run_vocab("current"), "pick up where we left off 从上次停下的…\n" + "y" * 99 + "…")
 
-    def test_concurrent_adds(self):
-        jobs = [(self.start("add"), self.lines(f"word{i}")) for i in range(12)]
+    def test_repeated_word_shows_count(self):
+        self.add("one")
+        self.add("one")
+        self.assertEqual(self.run_vocab("current"), "one /x/ 词 ×2\nUse one.")
+        text = json.dumps({"word": "w" * 30, "zh": "从上次停下的地方继续", "example": "y"})
+        self.run_vocab("add", text=text + "\n" + text)
+        self.assertEqual(self.run_vocab("next"), "w" * 30 + " 从上… ×2\ny")
+
+    def test_concurrent_adds_of_one_word(self):
+        jobs = [(self.start("add"), self.lines("same", f"word{i}")) for i in range(12)]
         for process, text in jobs:
             process.stdin.write(text)
             process.stdin.close()
@@ -103,7 +117,8 @@ class Vocabulary(unittest.TestCase):
             self.assertEqual(process.wait(), 0, process.stderr.read())
             process.stdout.close()
             process.stderr.close()
-        self.assertEqual(len(self.saved()), 12)
+        counts = {e["word"]: e["count"] for e in self.saved()}
+        self.assertEqual(counts, {"same": 12, **{f"word{i}": 1 for i in range(12)}})
 
     def test_migrate(self):
         self.words.parent.mkdir()
@@ -113,7 +128,11 @@ class Vocabulary(unittest.TestCase):
         old.write_text(table, encoding="utf-8")
         self.assertTrue(self.run_vocab("migrate").startswith("Added 1, already saved 1"))
         self.assertEqual(self.saved(), [{"word": "and/or", "ipa": "x", "zh": "和/或",
-                                         "example": "a | b", "added": "2026-12-18", "known": False}])
+                                         "example": "a | b", "added": "2026-12-18", "known": False,
+                                         "count": 2}])
+        before = self.words.read_bytes()
+        self.run_vocab("migrate")
+        self.assertEqual(self.words.read_bytes(), before)
         self.assertEqual(old.read_text(encoding="utf-8"), table)
         old.write_text(table + "| broken |\n", encoding="utf-8")
         self.assertIn("7", self.run_vocab("migrate", code=1))

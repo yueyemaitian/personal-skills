@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""Read one Claude Code statusLine payload and print plain text.
-
-The example sentence, if any, goes on a second line."""
+"""Read one Claude Code statusLine payload and print plain text."""
 
 import json
 import re
@@ -44,8 +42,7 @@ def render(state, user=None):
     for key, label in (("five_hour", "5h"), ("seven_day", "7d")):
         limit = mapping(rates.get(key))
         limits.append((label, limit.get("used_percentage"), limit.get("resets_at")))
-    fields, example = parts(model, context, limits, user)
-    return "  ".join(fields) + (f"\n{example}" if example else "")
+    return "  ".join(parts(model, context, limits, user))
 
 
 if __name__ == "__main__":

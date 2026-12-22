@@ -109,7 +109,7 @@ class StatusLine(unittest.TestCase):
                  "example": '"Sort in ascending order."', "known": False}
         words.write_text(json.dumps(entry), encoding="utf-8")
         self.assertEqual(self.claude({}),
-                         "· Alice  · ascending /əˈsendɪŋ/ 升序的\nSort in ascending order.")
+                         "· Alice  · ascending /əˈsendɪŋ/ 升序的  Sort in ascending order.")
         self.assertEqual(self.codex({}),
                          "Codex  · Alice  · ascending /əˈsendɪŋ/ 升序的  Sort in ascending order.")
         words.write_text(json.dumps(dict(entry, known=True)), encoding="utf-8")

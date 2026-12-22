@@ -46,7 +46,6 @@ def vocabulary():
 
 
 def parts(model, context, limits, user=None):
-    """Return the main fields and the example sentence, which may be empty."""
     result = [model] if model else []
     for label, value, reset in [("ctx", context, None), *limits]:
         if not is_number(value):
@@ -63,4 +62,6 @@ def parts(model, context, limits, user=None):
     for text in (user, word):
         if text:
             result.append("· " + text)
-    return result, example
+    if example:
+        result.append(example)
+    return result

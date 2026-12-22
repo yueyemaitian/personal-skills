@@ -118,25 +118,43 @@ def find(entries, word):
     return next((e for e in entries if key(e["word"]) == key(word)), None)
 
 
-def merge(path, new):
-    """Append new entries and return the numbers added and already present."""
+def count(entry):
+    """Return how often a word has appeared. Entries saved before counting have 1."""
+    value = entry.get("count")
+    return value if isinstance(value, int) and value > 0 else 1
+
+
+def merge(path, new, importing=False):
+    """Save each word once and return the numbers added and already present.
+
+    A repeated word increases its count. An import instead raises the count to
+    the number of times the word is in the imported file, so it can be repeated.
+    """
+    appearances = {}
+    for entry in new:
+        appearances.setdefault(key(entry["word"]), []).append(entry)
     with locked(path):
         entries = load(path)
-        seen = {key(e["word"]) for e in entries}
-        before = len(entries)
-        for entry in new:
-            if key(entry["word"]) not in seen:
-                seen.add(key(entry["word"]))
+        saved = {key(e["word"]): e for e in entries}
+        added = 0
+        for word, group in appearances.items():
+            entry = saved.get(word)
+            if not entry:
+                entry = group[0]
+                entry["count"] = len(group)
                 entries.append(entry)
-        added = len(entries) - before
-        if added:
-            save(path, entries)
+                added += 1
+            elif importing:
+                entry["count"] = max(count(entry), len(group))
+            else:
+                entry["count"] = count(entry) + len(group)
+        save(path, entries)
     return added, len(new) - added
 
 
 def make_entry(word, ipa, zh, example, added):
     entry = {"word": clean(word), "ipa": clean(ipa).strip("/ "), "zh": clean(zh),
-             "example": clean(example), "added": added, "known": False}
+             "example": clean(example), "added": added, "known": False, "count": 1}
     if not entry["word"] or not entry["zh"]:
         raise VocabError("each entry needs a non-empty word and zh")
     return entry
@@ -248,12 +266,17 @@ def shorten(text, limit):
 
 
 def label(entry):
-    """Format an entry for a status line, dropping the IPA first if it is long."""
+    """Format an entry for a status line, dropping the IPA first if it is long.
+
+    The count of a repeated word comes last and is never cut off.
+    """
+    suffix = f" ×{count(entry)}" if count(entry) > 1 else ""
+    limit = MAX_WIDTH - width(suffix)
     word, ipa, zh = (clean(entry.get(k)) for k in ("word", "ipa", "zh"))
     text = " ".join(filter(None, [word, f"/{ipa}/" if ipa else "", zh]))
-    if width(text) > MAX_WIDTH:
+    if width(text) > limit:
         text = f"{word} {zh}".strip()
-    return shorten(text, MAX_WIDTH)
+    return shorten(text, limit) + suffix
 
 
 def example(entry):
@@ -299,7 +322,7 @@ def run(args):
         path = vocabulary_path()
         source = Path(args.file).expanduser() if args.file else path.with_name("english-vocabulary.md")
         entries, skipped = parse_markdown(source.read_text(encoding="utf-8"))
-        added, existing = merge(path, entries)
+        added, existing = merge(path, entries, importing=True)
         print(f"Added {added}, already saved {existing}: {path}")
         if skipped:
             raise VocabError(f"could not read these lines of {source}: "
@@ -316,7 +339,7 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("add", help="add JSON lines from standard input, skipping duplicates")
+    commands.add_parser("add", help="add JSON lines from standard input, counting repeated words")
     commands.add_parser("current", help="print the word to show now")
     commands.add_parser("next", help="show the next word")
     commands.add_parser("prev", help="show the previous word")

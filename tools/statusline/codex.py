@@ -93,9 +93,7 @@ def render(state):
             duration = w.get("window_minutes") or minutes
             label = {300: "5h", 10080: "7d"}.get(duration, f"{duration}m")
             meters.append((label, w.get("used_percent"), w.get("resets_at")))
-    fields, example = parts(model, context_percent(thread), meters)
-    if example:
-        fields.append(example)
+    fields = parts(model, context_percent(thread), meters)
     return {"type": "row", "props": {"gap": 2, "rowGap": 0, "wrap": "wrap"},
             "children": [{"type": "text", "children": [p]} for p in fields]}
 

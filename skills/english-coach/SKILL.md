@@ -77,7 +77,7 @@ done
 VOCAB_EOF
 ```
 
-The script skips words that are already saved. Report the numbers it prints:
+The script saves each word once and increases its `count` when it appears again. Report the numbers it prints:
 
 - Success: `✅ Added N words, M already saved: <path>`
 - Failure: say the words were not saved and give the error. Do not write them to another file.
