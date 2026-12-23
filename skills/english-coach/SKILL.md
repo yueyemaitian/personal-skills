@@ -58,7 +58,8 @@ Complete the task. Annotations and translations belong in the chat reply only. N
 - Only words a learner at the configured `english_level` would find unfamiliar
 - Include familiar words used in a less familiar sense, with the meaning they have here: `a **sound** /saʊnd/ (合理的) design`
 - First occurrence only; skip basic words (file, run, test, code) in their usual sense
-- Never annotate inside headings, bold labels, or bold summary sentences: no pronunciation, Chinese gloss, or extra `**` around the word there. Annotate the word at its first occurrence in plain text instead; if it never appears in plain text, leave it unannotated. The Chinese translation after a heading or summary is still required
+- Never annotate inside headings, bold labels, or bold summary sentences: no pronunciation, Chinese gloss, or extra `**` around the word there. Annotate the word at its first occurrence in plain text instead. The Chinese translation after a heading or summary is still required
+- If an unfamiliar word appears only in a heading or bold text, put its pronunciation at the end of the Chinese translation that follows, after the closing `**`: `**Run in shadow mode.** (影子模式：只比较，不返回缓存数据。shadow mode /ˈʃædəʊ məʊd/)`. In a `#` heading, which has no plain part, put it in the first line below the heading: `(shadow mode /ˈʃædəʊ məʊd/ 影子模式)`
 
 **Summarize** each point when the reply has several: give it a heading or opening sentence that makes sense on its own. Do not force this on a short reply.
 
