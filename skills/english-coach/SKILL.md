@@ -92,7 +92,7 @@ Pick 3–6 items for a short reply and up to 12 for a long one. A long reply has
 
 If a word has a technical or less common meaning here that differs from its everyday meaning, list it as a short phrase that shows the meaning, even if the word itself may be new to the user: "a sound design" (合理的设计), not "sound"; "stale data" (过期数据), not "stale"; "staged changes" (已暂存的改动), not "staged". Technical verbs and nouns follow the same rule: "invalidate the cache", not "invalidate"; "TTL jitter", not "jitter". Before saving, check every single-word item: keep it as one word only if its everyday dictionary meaning is the meaning here, such as "discard"; otherwise expand it with the words around it in the text. The script stores one meaning per entry, so the bare word would be counted as a repeat of the old meaning and the new one would be lost.
 
-After a long reply, add 1–2 reusable sentence patterns from the Step 2 text below the table. Do not repeat collocations from the table, and do not save the patterns in Step 4:
+After a long reply, add 0–2 reusable sentence patterns from the Step 2 text below the table. Omit the section if no pattern is worth reusing. Strip topic words so the pattern works in any conversation, and keep it within 25 characters so the status line can show it with its Chinese: "X makes sense when Y", not "A split makes sense when X is a real, measured problem". Do not repeat collocations from the table. List the most useful pattern first: Step 4 saves only that one, and it counts toward the limit of 12:
 
 ```
 **Sentence Patterns**
@@ -103,7 +103,7 @@ After a long reply, add 1–2 reusable sentence patterns from the Step 2 text be
 
 ## Step 4 — Save the Vocabulary
 
-Pass the Step 3 words to `scripts/vocab.py`, one JSON object per line. Replace `<skill-dir>` with the actual directory of this SKILL.md. Add `"corrected":true` to words that come from the Step 1 corrections, and only to those, so the status line shows them more often.
+Pass the Step 3 table items, plus the first sentence pattern if there is one, to `scripts/vocab.py`, one JSON object per line. For the pattern, use its short form without a final period as `word`, omit `ipa`, and use the original sentence from the reply as `example`: `{"word":"X can be worse than Y","zh":"X 可能比 Y 更糟","example":"A slow Redis can be worse than a dead one."}`. Replace `<skill-dir>` with the actual directory of this SKILL.md. Add `"corrected":true` to words that come from the Step 1 corrections, and only to those, so the status line shows them more often.
 
 ```bash
 SKILL_DIR="<skill-dir>"
