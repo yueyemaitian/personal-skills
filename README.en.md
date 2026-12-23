@@ -21,8 +21,8 @@ A four-step English writing coach designed for learners re-entering an English-s
 
 **What it does:**
 1. **Correct** — Rewrites the user's message with grammar fixes and explains each change
-2. **Respond** — Answers the actual request with inline vocabulary annotations (pronunciation + Chinese translation)
-3. **Vocabulary block** — Summarizes 3–6 key words/phrases in a table, putting those corrected in the user's message before those from the response
+2. **Respond** — Answers the actual request with inline annotations for unfamiliar words and familiar words in a new sense (pronunciation + Chinese translation), and translates conclusions, key points, questions, and warnings into Chinese
+3. **Vocabulary block** — Summarizes 3–6 key words/phrases in a table (up to 8 plus 1–2 sentence patterns for long replies), putting those corrected in the user's message before those from the response
 4. **Save** — Saves each word once in the vocabulary file and increases its `count` when it appears again. The status lines rotate through the words you have not learned yet, with their examples, and show words corrected in your messages more often
 
 **Optional personal settings** live in `~/english-coach/config.json`. The bundled `skills/english-coach/config.json` provides the defaults and doubles as a template. No setup is required. Personal settings override only the fields you specify. To customize settings, run these commands from the repository root and edit the home copy. Existing files are preserved. If you customized the bundled file in an earlier version, transfer your settings to the home copy before upgrading.

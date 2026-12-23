@@ -49,12 +49,24 @@ Read `config.json` beside this SKILL.md for defaults. If `~/english-coach/config
 
 ## Step 2 — Do the Task
 
-Complete the task. Annotate unfamiliar words **inline** at first occurrence:
+Complete the task. Annotations and translations belong in the chat reply only. Never put them in code, files, commit messages, or text drafted for the user to send.
+
+**Annotate** unfamiliar words inline at first occurrence:
 
 > `**word** /pronunciation/ (中文翻译)`
 
 - Only words a learner at the configured `english_level` would find unfamiliar
-- First occurrence only; skip basic words (file, run, test, code)
+- Include familiar words used in a less familiar sense, with the meaning they have here: `a **sound** /saʊnd/ (合理的) design`
+- First occurrence only; skip basic words (file, run, test, code) in their usual sense
+
+**Summarize** each point when the reply has several: give it a heading or opening sentence that makes sense on its own. Do not force this on a short reply.
+
+**Translate** the parts the user must not miss. Put the Chinese right after the English, so the user reads the English first:
+
+> The migration is safe to run. (这次迁移可以放心执行。)
+
+- Translate the overall conclusion, the heading or one-sentence summary of each point, questions the user must answer, and warnings about risks or irreversible actions
+- Leave details, tables, code, and logs untranslated
 
 ---
 
@@ -68,10 +80,21 @@ Complete the task. Annotate unfamiliar words **inline** at first occurrence:
 | <word> | /<IPA>/ | <中文> | <tech/work example sentence> |
 ```
 
-Pick 3–6 words or phrases. Those you corrected in Step 1 matter most, because the user tried to use them and got them wrong:
+Choose the words after the Step 2 text is final. Every item must come from a Step 1 correction or from that text. Base forms and patterns are fine: "checked it against the log" → "check A against B". Prefer the sentence from the reply as the example.
 
-1. **Corrections first.** List the corrected form, never the mistake, as a reusable phrase: "take priority over", not "should take priority over the words". Include basic words if the user misused them. Skip pure typos, punctuation, and capitalization. If there are more than 6, keep the most useful.
-2. **Then your Step 2 response**, only to fill the remaining places: prioritize jargon, workplace phrases, idioms. Skip basic words.
+Pick 3–6 items for a short reply and up to 8 for a long one. A long reply has 3 or more key points or more than about 300 English words. List fewer rather than pad with basic words. Those you corrected in Step 1 matter most, because the user tried to use them and got them wrong:
+
+1. **Corrections first.** List the corrected form, never the mistake, as a reusable phrase: "take priority over", not "should take priority over the words". Include basic words if the user misused them. Skip pure typos, punctuation, and capitalization. They count toward the limit; if there are too many, keep the most useful.
+2. **Then your Step 2 response**, only to fill the remaining places: prioritize jargon, workplace phrases, idioms, collocations ("check A against B"), and familiar words in a new sense. Skip basic words in their usual sense.
+
+List a familiar word in a new sense as a short phrase that shows the meaning: "a sound design" (合理的设计), not "sound". The script stores one meaning per entry, so the bare word would be counted as a repeat of the old meaning and the new one would be lost.
+
+After a long reply, add 1–2 reusable sentence patterns from the Step 2 text below the table. Do not repeat collocations from the table, and do not save the patterns in Step 4:
+
+```
+**Sentence Patterns**
+- <pattern with placeholders, e.g. "X is safe to run as long as Y."> — <中文>
+```
 
 ---
 
