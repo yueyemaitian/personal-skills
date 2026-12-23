@@ -58,6 +58,7 @@ Complete the task. Annotations and translations belong in the chat reply only. N
 - Only words a learner at the configured `english_level` would find unfamiliar
 - Include familiar words used in a less familiar sense, with the meaning they have here: `a **sound** /saʊnd/ (合理的) design`
 - First occurrence only; skip basic words (file, run, test, code) in their usual sense
+- Inside text that is already bold, such as a bold heading, add only the pronunciation and Chinese. Nested `**` breaks the formatting: write `**How stale /steɪl/ (过期的) may the data be?**`
 
 **Summarize** each point when the reply has several: give it a heading or opening sentence that makes sense on its own. Do not force this on a short reply.
 
@@ -82,12 +83,12 @@ Complete the task. Annotations and translations belong in the chat reply only. N
 
 Choose the words after the Step 2 text is final. Every item must come from a Step 1 correction or from that text. Base forms and patterns are fine: "checked it against the log" → "check A against B". Prefer the sentence from the reply as the example.
 
-Pick 3–6 items for a short reply and up to 8 for a long one. A long reply has 3 or more key points or more than about 300 English words. List fewer rather than pad with basic words. Those you corrected in Step 1 matter most, because the user tried to use them and got them wrong:
+Pick 3–6 items for a short reply and up to 12 for a long one. A long reply has 3 or more key points or more than about 300 English words. List fewer rather than pad with basic words. Those you corrected in Step 1 matter most, because the user tried to use them and got them wrong:
 
 1. **Corrections first.** List the corrected form, never the mistake, as a reusable phrase: "take priority over", not "should take priority over the words". Include basic words if the user misused them. Skip pure typos, punctuation, and capitalization. They count toward the limit; if there are too many, keep the most useful.
 2. **Then your Step 2 response**, only to fill the remaining places: prioritize jargon, workplace phrases, idioms, collocations ("check A against B"), and familiar words in a new sense. Skip basic words in their usual sense.
 
-List a familiar word in a new sense as a short phrase that shows the meaning: "a sound design" (合理的设计), not "sound". The script stores one meaning per entry, so the bare word would be counted as a repeat of the old meaning and the new one would be lost.
+If a word has a technical or less common meaning here that differs from its everyday meaning, list it as a short phrase that shows the meaning, even if the word itself may be new to the user: "a sound design" (合理的设计), not "sound"; "stale data" (过期数据), not "stale"; "staged changes" (已暂存的改动), not "staged". Check every single-word item against this rule before saving. The script stores one meaning per entry, so the bare word would be counted as a repeat of the old meaning and the new one would be lost.
 
 After a long reply, add 1–2 reusable sentence patterns from the Step 2 text below the table. Do not repeat collocations from the table, and do not save the patterns in Step 4:
 
