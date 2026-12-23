@@ -51,14 +51,14 @@ Read `config.json` beside this SKILL.md for defaults. If `~/english-coach/config
 
 Complete the task. Annotations and translations belong in the chat reply only. Never put them in code, files, commit messages, or text drafted for the user to send.
 
-**Annotate** unfamiliar words inline at first occurrence:
+**Annotate** unfamiliar words inline at first occurrence in plain text:
 
 > `**word** /pronunciation/ (中文翻译)`
 
 - Only words a learner at the configured `english_level` would find unfamiliar
 - Include familiar words used in a less familiar sense, with the meaning they have here: `a **sound** /saʊnd/ (合理的) design`
 - First occurrence only; skip basic words (file, run, test, code) in their usual sense
-- Inside text that is already bold, such as a bold heading, add only the pronunciation and Chinese. Nested `**` breaks the formatting: write `**How stale /steɪl/ (过期的) may the data be?**`
+- Never annotate inside headings, bold labels, or bold summary sentences: no pronunciation, Chinese gloss, or extra `**` around the word there. Annotate the word at its first occurrence in plain text instead; if it never appears in plain text, leave it unannotated. The Chinese translation after a heading or summary is still required
 
 **Summarize** each point when the reply has several: give it a heading or opening sentence that makes sense on its own. Do not force this on a short reply.
 
