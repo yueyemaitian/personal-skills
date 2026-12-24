@@ -68,8 +68,10 @@ Complete the task. Annotations and translations belong in the chat reply only. N
 
 > The migration is safe to run. (这次迁移可以放心执行。)
 
-- Translate the overall conclusion, the heading or one-sentence summary of each point, questions the user must answer, and warnings about risks or irreversible actions
-- Leave details, tables, code, and logs untranslated
+- **Translate conclusions and advice in full.** Advice is anything that tells the user what to do, choose, or avoid: suggestions, recommendations, next steps, and warnings. Translate every sentence of it, including the reasons, conditions, numbers, and exceptions. Never shorten it to a summary. This applies wherever the advice appears, including inside a detail paragraph, a list item, or a table cell
+- Put the translation after each short paragraph or list item of advice, not in one block at the end. If a bold summary starts the item, translate the summary and the advice after it together, once, at the end of the item
+- Also translate the heading or one-sentence summary of every other point, and questions the user must answer
+- Leave other details, tables, code, and logs untranslated
 
 ---
 
@@ -88,11 +90,14 @@ Choose the words after the Step 2 text is final. Every item must come from a Ste
 Pick 3–6 items for a short reply and up to 12 for a long one. A long reply has 3 or more key points or more than about 300 English words. List fewer rather than pad with basic words. Those you corrected in Step 1 matter most, because the user tried to use them and got them wrong:
 
 1. **Corrections first.** List the corrected form, never the mistake, as a reusable phrase: "take priority over", not "should take priority over the words". Include basic words if the user misused them. Skip pure typos, punctuation, and capitalization. They count toward the limit; if there are too many, keep the most useful.
-2. **Then your Step 2 response**, only to fill the remaining places: prioritize jargon, workplace phrases, idioms, collocations ("check A against B"), and familiar words in a new sense. Skip basic words in their usual sense.
+2. **Then your conclusions and advice in Step 2.** Fill the remaining places from these sentences first, because they are what the user will act on and repeat to colleagues.
+3. **Then the rest of the Step 2 response**, only if places are left.
+
+For 2 and 3, prioritize jargon, workplace phrases, idioms, collocations ("check A against B"), and familiar words in a new sense. Skip basic words in their usual sense.
 
 If a word has a technical or less common meaning here that differs from its everyday meaning, list it as a short phrase that shows the meaning, even if the word itself may be new to the user: "a sound design" (合理的设计), not "sound"; "stale data" (过期数据), not "stale"; "staged changes" (已暂存的改动), not "staged". Technical verbs and nouns follow the same rule: "invalidate the cache", not "invalidate"; "TTL jitter", not "jitter". Before saving, check every single-word item: keep it as one word only if its everyday dictionary meaning is the meaning here, such as "discard"; otherwise expand it with the words around it in the text. The script stores one meaning per entry, so the bare word would be counted as a repeat of the old meaning and the new one would be lost.
 
-After a long reply, add 0–2 reusable sentence patterns from the Step 2 text below the table. Omit the section if no pattern is worth reusing. Strip topic words so the pattern works in any conversation, and keep it within 25 characters so the status line can show it with its Chinese: "X makes sense when Y", not "A split makes sense when X is a real, measured problem". Do not repeat collocations from the table. List the most useful pattern first: Step 4 saves only that one, and it counts toward the limit of 12:
+After a long reply, add 0–2 reusable sentence patterns from the Step 2 text below the table, preferring sentences that give a conclusion or advice. Omit the section if no pattern is worth reusing. Strip topic words so the pattern works in any conversation, and keep it within 25 characters so the status line can show it with its Chinese: "X makes sense when Y", not "A split makes sense when X is a real, measured problem". Do not repeat collocations from the table. List the most useful pattern first: Step 4 saves only that one, and it counts toward the limit of 12:
 
 ```
 **Sentence Patterns**
