@@ -15,7 +15,7 @@
 | **路径** | `skills/english-coach/` |
 | **部署（Claude Code）** | `~/.claude/skills/english-coach` → （符号链接） |
 | **部署（Codex）** | `~/.codex/skills/english-coach` → （符号链接） |
-| **触发条件** | 用户消息中包含自然语言英文 |
+| **触发条件** | 用户消息中包含自然语言英文；没有语言错误的简单命令或应答（如 `commit, push`、`ok`）除外 |
 
 针对重返英语职场的学习者设计的四步英语写作辅导技能，用户背景可通过配置文件个性化。
 

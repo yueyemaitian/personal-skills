@@ -15,7 +15,7 @@
 | **Path** | `skills/english-coach/` |
 | **Deployed (Claude Code)** | `~/.claude/skills/english-coach` → (symlink) |
 | **Deployed (Codex)** | `~/.codex/skills/english-coach` → (symlink) |
-| **Trigger** | Messages containing natural-language English |
+| **Trigger** | Messages containing natural-language English, except bare commands and acknowledgements without mistakes, such as `commit, push` or `ok` |
 
 A four-step English writing coach designed for learners re-entering an English-speaking workplace. User background is fully configurable per person.
 

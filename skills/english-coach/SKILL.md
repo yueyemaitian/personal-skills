@@ -2,7 +2,8 @@
 name: english-coach
 description: |
   English writing coach. Automatically correct and improve the user's English before fulfilling their request.
-  TRIGGER when: the user's message is written in English (any English text, regardless of grammar quality).
+  TRIGGER when: the user's message is written in English (any English text, regardless of grammar quality), except a bare command or acknowledgement.
+  SKIP bare commands and acknowledgements with no language mistake worth correcting: "commit, push", "ok", "yes", "run tests", "fix the bug and push it". Still TRIGGER for short messages with mistakes ("how to undo last commit?", "please check this codes"), and when unsure.
   TRIGGER also for the exact command "statusline --known" or requests in any language to mark the current status bar word as learned (e.g. 将状态栏当前单词标记为已记住).
   For other requests, DO NOT TRIGGER when: the user writes entirely in Chinese or other non-English languages.
 ---
@@ -19,7 +20,7 @@ Report the word returned by the script or its error, then stop. Never retry
 automatically because success advances the displayed word. A question about
 the shortcut alone does not authorize changing the vocabulary.
 
-> ⚠️ **ALWAYS invoke this skill via the Skill tool BEFORE answering any English message — even if the message is a question *about* this skill itself. No exceptions.**
+> ⚠️ **ALWAYS invoke this skill via the Skill tool BEFORE answering any English message — even if the message is a question *about* this skill itself. The only exception is a bare command or acknowledgement, described below.**
 
 Read `config.json` beside this SKILL.md for defaults. If `~/english-coach/config.json` exists, override only the fields it specifies, including individual fields within `user_background`. Tailor coaching to `english_level`, `target`, and `needs` under `user_background`. The bundled file also serves as a template. Never edit it for personal settings. When asked to customize coaching, create or update the home file, preserving unrelated settings.
 
@@ -40,10 +41,20 @@ Read `config.json` beside this SKILL.md for defaults. If `~/english-coach/config
 - Fix grammar, spelling, word choice, punctuation — name the rule so the user learns
 - Even minor issues (missing article, wrong tense) are worth mentioning
 
-### Edge Cases — Still Invoke the Skill
-- User asks about this skill → still invoke first
-- Very short message ("ok", "yes", "update it") → still invoke first
-- Message looks like a command → still invoke first
+### When to Skip Coaching
+
+Skip all four steps and reply normally when the message is only a bare command, a single simple instruction, or an acknowledgement, and it has no language mistake worth correcting. Judge the message by its content, not only by its length:
+
+| Message | Coaching |
+|---|---|
+| "commit, push", "ok", "yes", "run tests" | Skip |
+| "fix the bug and push it" (one correct instruction) | Skip |
+| "how to undo last commit?" (question with mistakes) | Coach |
+| "please help me to check this codes" (instruction with mistakes) | Coach |
+
+- Terse command style is not a mistake: ignore missing articles, objects, "and", capitals, and punctuation in a bare command
+- A question about this skill → coach
+- Unsure → coach
 
 ---
 
